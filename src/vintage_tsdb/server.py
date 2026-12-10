@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 from datetime import datetime
 from functools import partial
 from http import HTTPStatus
@@ -15,8 +17,17 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 import webbrowser
 
-from .codec import parse_obs_date, parse_vintage_ts
-from .engine import SUPPORTED_AGGREGATIONS, VintageTSDB
+from .codec import (
+    CodecError,
+    decode_block_with_telemetry,
+    parse_obs_date,
+    parse_vintage_ts,
+)
+from .engine import (
+    SUPPORTED_AGGREGATIONS,
+    SUPPORTED_ROLLING_AGGREGATIONS,
+    VintageTSDB,
+)
 from .fixtures_loader import seed_database
 
 _HTML_PAGE = r"""<!DOCTYPE html>
@@ -827,6 +838,35 @@ class VintageHTTPHandler(BaseHTTPRequestHandler):
             raise ValueError(f"Missing required query parameter: {key}")
         return values[0].strip()
 
+    def _parse_bool_param(
+        self,
+        params: dict[str, list[str]],
+        key: str,
+        *,
+        default: bool,
+    ) -> bool:
+        raw = params.get(key, [""])[0].strip().lower()
+        if not raw:
+            return default
+        if raw in {"1", "true", "yes"}:
+            return True
+        if raw in {"0", "false", "no"}:
+            return False
+        raise ValueError(f"Invalid boolean parameter {key}={raw!r}")
+
+    def _parse_optional_int_param(
+        self,
+        params: dict[str, list[str]],
+        key: str,
+    ) -> int | None:
+        raw = params.get(key, [""])[0].strip()
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError as exc:
+            raise ValueError(f"Invalid integer parameter {key}={raw!r}") from exc
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
@@ -909,15 +949,88 @@ class VintageHTTPHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            if parsed.path == "/api/triangle":
+                series_id = self._require_param(params, "series_id")
+                start_raw = params.get("start_date", [""])[0].strip()
+                end_raw = params.get("end_date", [""])[0].strip()
+                as_of_raw = params.get("as_of_ts", [""])[0].strip()
+
+                start_date = parse_obs_date(start_raw) if start_raw else None
+                end_date = parse_obs_date(end_raw) if end_raw else None
+                if start_date and end_date and start_date > end_date:
+                    raise ValueError("start_date must be <= end_date")
+                as_of_ts = parse_vintage_ts(as_of_raw) if as_of_raw else None
+                carry_forward = self._parse_bool_param(
+                    params,
+                    "carry_forward",
+                    default=True,
+                )
+
+                with self.db_lock:
+                    triangle = self.db.build_revision_triangle(
+                        series_id,
+                        start_date=start_date,
+                        end_date=end_date,
+                        as_of_ts=as_of_ts,
+                        carry_forward=carry_forward,
+                    )
+                self._send_json(HTTPStatus.OK, triangle.to_dict())
+                return
+
             if parsed.path == "/api/aggregate":
                 series_id = self._require_param(params, "series_id")
                 as_of_ts = parse_vintage_ts(self._require_param(params, "as_of_ts"))
+                agg = params.get("agg", ["mean"])[0].strip() or "mean"
+                window = self._parse_optional_int_param(params, "window")
+                min_periods = self._parse_optional_int_param(params, "min_periods")
+
+                is_rolling = (
+                    window is not None
+                    or min_periods is not None
+                    or agg in {"yoy_pct", "qoq_ann"}
+                )
+                if is_rolling:
+                    if agg not in SUPPORTED_ROLLING_AGGREGATIONS:
+                        raise ValueError(
+                            f"Unsupported rolling aggregation {agg!r}; expected one of "
+                            f"{sorted(SUPPORTED_ROLLING_AGGREGATIONS)}"
+                        )
+                    start_raw = params.get("start_date", [""])[0].strip()
+                    end_raw = params.get("end_date", [""])[0].strip()
+                    start_date = parse_obs_date(start_raw) if start_raw else None
+                    end_date = parse_obs_date(end_raw) if end_raw else None
+                    if start_date and end_date and start_date > end_date:
+                        raise ValueError("start_date must be <= end_date")
+
+                    with self.db_lock:
+                        points = self.db.rolling_aggregate(
+                            series_id,
+                            as_of_ts,
+                            agg=agg,
+                            window=window,
+                            start_date=start_date,
+                            end_date=end_date,
+                            min_periods=min_periods,
+                        )
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "series_id": series_id,
+                            "as_of_ts": as_of_ts.isoformat(),
+                            "start_date": start_date.isoformat() if start_date else None,
+                            "end_date": end_date.isoformat() if end_date else None,
+                            "agg": agg,
+                            "window": window,
+                            "points": [pt.to_dict() for pt in points],
+                        },
+                    )
+                    return
+
                 start_date = parse_obs_date(self._require_param(params, "start_date"))
                 end_date = parse_obs_date(self._require_param(params, "end_date"))
                 if start_date > end_date:
                     raise ValueError("start_date must be <= end_date")
 
-                agg = params.get("agg", ["mean"])[0].strip() or "mean"
                 if agg not in SUPPORTED_AGGREGATIONS:
                     raise ValueError(
                         f"Unsupported aggregation {agg!r}; expected one of "
@@ -969,54 +1082,76 @@ class VintageHTTPHandler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError("JSON body must be an object")
 
-            if "records" in body:
-                raw_records = body["records"]
-                if not isinstance(raw_records, list) or not raw_records:
-                    raise ValueError("'records' must be a non-empty list")
-            else:
-                raw_records = [body]
-
+            block_telemetry_dict: dict[str, int | float] | None = None
             parsed_records: list[tuple[str, Any, datetime, float]] = []
-            for item in raw_records:
-                if not isinstance(item, dict):
-                    raise ValueError("Each record must be a JSON object")
-                series_id = item.get("series_id")
-                if not isinstance(series_id, str) or not series_id.strip():
-                    raise ValueError("series_id must be a non-empty string")
-                if "obs_date" not in item or "vintage_ts" not in item or "value" not in item:
-                    raise ValueError("Record must include series_id, obs_date, vintage_ts, and value")
 
-                obs_date = parse_obs_date(item["obs_date"])
-                vintage_ts = parse_vintage_ts(item["vintage_ts"])
-                raw_val = item["value"]
-                if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
-                    raise ValueError("value must be a finite number")
-                val = float(raw_val)
-                if not math.isfinite(val):
-                    raise ValueError("value must be finite")
+            if "block_b64" in body:
+                raw_b64 = body["block_b64"]
+                if not isinstance(raw_b64, str) or not raw_b64.strip():
+                    raise ValueError("'block_b64' must be a non-empty base64 string")
+                try:
+                    block_bytes = base64.b64decode(raw_b64.strip(), validate=True)
+                except (binascii.Error, ValueError) as exc:
+                    raise ValueError(f"Invalid base64 in block_b64: {exc}") from exc
+                decoded_records, block_telemetry = decode_block_with_telemetry(block_bytes)
+                if not decoded_records:
+                    raise ValueError("Decoded binary block contains no records")
+                block_telemetry_dict = block_telemetry.to_dict()
+                for rec in decoded_records:
+                    parsed_records.append(
+                        (rec.series_id, rec.obs_date, rec.vintage_ts, rec.value)
+                    )
+            else:
+                if "records" in body:
+                    raw_records = body["records"]
+                    if not isinstance(raw_records, list) or not raw_records:
+                        raise ValueError("'records' must be a non-empty list")
+                else:
+                    raw_records = [body]
 
-                parsed_records.append((series_id.strip(), obs_date, vintage_ts, val))
+                for item in raw_records:
+                    if not isinstance(item, dict):
+                        raise ValueError("Each record must be a JSON object")
+                    series_id = item.get("series_id")
+                    if not isinstance(series_id, str) or not series_id.strip():
+                        raise ValueError("series_id must be a non-empty string")
+                    if "obs_date" not in item or "vintage_ts" not in item or "value" not in item:
+                        raise ValueError(
+                            "Record must include series_id, obs_date, vintage_ts, and value"
+                        )
+
+                    obs_date = parse_obs_date(item["obs_date"])
+                    vintage_ts = parse_vintage_ts(item["vintage_ts"])
+                    raw_val = item["value"]
+                    if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                        raise ValueError("value must be a finite number")
+                    val = float(raw_val)
+                    if not math.isfinite(val):
+                        raise ValueError("value must be finite")
+
+                    parsed_records.append((series_id.strip(), obs_date, vintage_ts, val))
 
             with self.db_lock:
                 entries = self.db.append_batch(parsed_records)
 
-            self._send_json(
-                HTTPStatus.CREATED,
-                {
-                    "ingested": len(entries),
-                    "records": [
-                        {
-                            "series_id": rec[0],
-                            "obs_date": rec[1].isoformat(),
-                            "vintage_ts": rec[2].isoformat(),
-                            "value": rec[3],
-                            "offset": entry.offset,
-                        }
-                        for rec, entry in zip(parsed_records, entries)
-                    ],
-                },
-            )
-        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            response_payload: dict[str, Any] = {
+                "ingested": len(entries),
+                "records": [
+                    {
+                        "series_id": rec[0],
+                        "obs_date": rec[1].isoformat(),
+                        "vintage_ts": rec[2].isoformat(),
+                        "value": rec[3],
+                        "offset": entry.offset,
+                    }
+                    for rec, entry in zip(parsed_records, entries)
+                ],
+            }
+            if block_telemetry_dict is not None:
+                response_payload["block_telemetry"] = block_telemetry_dict
+
+            self._send_json(HTTPStatus.CREATED, response_payload)
+        except (ValueError, TypeError, json.JSONDecodeError, CodecError) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         except Exception as exc:
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})

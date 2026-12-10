@@ -6,6 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 import io
+import math
 from pathlib import Path
 from typing import BinaryIO, Iterable
 
@@ -24,6 +25,18 @@ from .codec import (
 SUPPORTED_AGGREGATIONS = frozenset(
     {"mean", "sum", "min", "max", "count", "first", "last"}
 )
+SUPPORTED_ROLLING_AGGREGATIONS = frozenset(
+    {"mean", "sum", "min", "max", "yoy_pct", "qoq_ann"}
+)
+
+
+def _shift_years(d: date, years: int) -> date:
+    """Shift a calendar date by whole years, clamping Feb 29 to Feb 28 if needed."""
+    target_year = d.year + years
+    try:
+        return d.replace(year=target_year)
+    except ValueError:
+        return date(target_year, d.month, 28)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +70,104 @@ class SeriesSummary:
             "max_obs_date": self.max_obs_date.isoformat(),
             "min_vintage_ts": self.min_vintage_ts.isoformat(),
             "max_vintage_ts": self.max_vintage_ts.isoformat(),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseLagBucket:
+    """Revision magnitude and lag summary for a single revision step index."""
+
+    lag: int
+    count: int
+    mean_abs_revision: float
+    max_abs_revision: float
+    mean_abs_step_revision: float
+    max_abs_step_revision: float
+    mean_lag_days: float
+    max_lag_days: float
+
+    def to_dict(self) -> dict[str, int | float]:
+        """Serialize lag bucket metrics into JSON-compatible primitives."""
+        return {
+            "lag": self.lag,
+            "count": self.count,
+            "mean_abs_revision": self.mean_abs_revision,
+            "max_abs_revision": self.max_abs_revision,
+            "mean_abs_step_revision": self.mean_abs_step_revision,
+            "max_abs_step_revision": self.max_abs_step_revision,
+            "mean_lag_days": self.mean_lag_days,
+            "max_lag_days": self.max_lag_days,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseLagSummary:
+    """Aggregate release-lag and revision-magnitude statistics for a series."""
+
+    series_id: str
+    observation_count: int
+    revised_observation_count: int
+    revision_count: int
+    mean_abs_revision: float
+    max_abs_revision: float
+    mean_abs_final_revision: float
+    max_abs_final_revision: float
+    mean_initial_release_lag_days: float
+    by_lag: list[ReleaseLagBucket]
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize release-lag summary into JSON-compatible primitives."""
+        return {
+            "series_id": self.series_id,
+            "observation_count": self.observation_count,
+            "revised_observation_count": self.revised_observation_count,
+            "revision_count": self.revision_count,
+            "mean_abs_revision": self.mean_abs_revision,
+            "max_abs_revision": self.max_abs_revision,
+            "mean_abs_final_revision": self.mean_abs_final_revision,
+            "max_abs_final_revision": self.max_abs_final_revision,
+            "mean_initial_release_lag_days": self.mean_initial_release_lag_days,
+            "by_lag": [bucket.to_dict() for bucket in self.by_lag],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionTriangle:
+    """Revision-triangle matrix (obs_date rows x vintage_ts columns) with lag stats."""
+
+    series_id: str
+    obs_dates: list[date]
+    vintages: list[datetime]
+    matrix: list[list[float | None]]
+    release_lag_stats: ReleaseLagSummary
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize revision triangle and lag statistics into JSON-compatible primitives."""
+        return {
+            "series_id": self.series_id,
+            "obs_dates": [d.isoformat() for d in self.obs_dates],
+            "vintages": [v.isoformat() for v in self.vintages],
+            "matrix": self.matrix,
+            "release_lag_stats": self.release_lag_stats.to_dict(),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class RollingPoint:
+    """Single point produced by a windowed rolling or growth-rate aggregation."""
+
+    obs_date: date
+    raw_value: float
+    value: float | None
+    vintage_ts: datetime
+
+    def to_dict(self) -> dict[str, str | float | None]:
+        """Serialize rolling aggregate point into JSON-compatible primitives."""
+        return {
+            "obs_date": self.obs_date.isoformat(),
+            "raw_value": self.raw_value,
+            "value": self.value,
+            "vintage_ts": self.vintage_ts.isoformat(),
         }
 
 
@@ -332,3 +443,335 @@ class VintageTSDB:
         for entries in self._index.values():
             all_vintages.update(entry.vintage_ts for entry in entries)
         return sorted(all_vintages)
+
+    def _collect_vintage_map(
+        self,
+        series_id: str,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        as_of_ts: datetime | str | int | None = None,
+    ) -> tuple[list[date], list[datetime], dict[tuple[date, datetime], float]]:
+        """Collect sorted obs_dates, sorted vintages, and winning values per (obs_date, vintage_ts)."""
+        stream = self._require_open()
+        norm_start = parse_obs_date(start_date) if start_date is not None else None
+        norm_end = parse_obs_date(end_date) if end_date is not None else None
+        norm_as_of = parse_vintage_ts(as_of_ts) if as_of_ts is not None else None
+
+        if norm_start is not None and norm_end is not None and norm_start > norm_end:
+            return [], [], {}
+
+        entries = self._index.get(series_id)
+        if not entries:
+            return [], [], {}
+
+        winning_entries: dict[tuple[date, datetime], IndexEntry] = {}
+        for entry in entries:
+            if norm_as_of is not None and entry.vintage_ts > norm_as_of:
+                continue
+            if norm_start is not None and entry.obs_date < norm_start:
+                continue
+            if norm_end is not None and entry.obs_date > norm_end:
+                continue
+
+            key = (entry.obs_date, entry.vintage_ts)
+            prev = winning_entries.get(key)
+            if prev is None or entry.offset > prev.offset:
+                winning_entries[key] = entry
+
+        if not winning_entries:
+            return [], [], {}
+
+        obs_dates = sorted({entry.obs_date for entry in winning_entries.values()})
+        vintages = sorted({entry.vintage_ts for entry in winning_entries.values()})
+        values_by_key: dict[tuple[date, datetime], float] = {}
+        for key, entry in winning_entries.items():
+            record, _ = decode_record_at(stream, entry.offset)
+            values_by_key[key] = record.value
+        return obs_dates, vintages, values_by_key
+
+    def _compute_release_lag_summary(
+        self,
+        series_id: str,
+        obs_dates: list[date],
+        vintages: list[datetime],
+        values_by_key: dict[tuple[date, datetime], float],
+    ) -> ReleaseLagSummary:
+        """Compute release-lag and absolute-revision statistics from collected triangle cells."""
+        if not obs_dates:
+            return ReleaseLagSummary(
+                series_id=series_id,
+                observation_count=0,
+                revised_observation_count=0,
+                revision_count=0,
+                mean_abs_revision=0.0,
+                max_abs_revision=0.0,
+                mean_abs_final_revision=0.0,
+                max_abs_final_revision=0.0,
+                mean_initial_release_lag_days=0.0,
+                by_lag=[],
+            )
+
+        all_abs_revs: list[float] = []
+        final_abs_revs: list[float] = []
+        initial_lag_days: list[int] = []
+        revised_obs_count = 0
+        bucket_acc: dict[int, list[tuple[float, float, float]]] = defaultdict(list)
+
+        for obs_dt in obs_dates:
+            releases = [
+                (vt, values_by_key[(obs_dt, vt)])
+                for vt in vintages
+                if (obs_dt, vt) in values_by_key
+            ]
+            if not releases:
+                continue
+
+            vt_0, val_0 = releases[0]
+            initial_lag_days.append((vt_0.date() - obs_dt).days)
+
+            if len(releases) > 1:
+                if any(val != val_0 for _, val in releases[1:]):
+                    revised_obs_count += 1
+                final_abs_revs.append(abs(releases[-1][1] - val_0))
+
+                for lag, (vt_k, val_k) in enumerate(releases[1:], start=1):
+                    abs_rev = abs(val_k - val_0)
+                    abs_step = abs(val_k - releases[lag - 1][1])
+                    lag_days = (vt_k - vt_0).total_seconds() / 86_400.0
+                    all_abs_revs.append(abs_rev)
+                    bucket_acc[lag].append((abs_rev, abs_step, lag_days))
+
+        by_lag: list[ReleaseLagBucket] = []
+        for lag in sorted(bucket_acc):
+            samples = bucket_acc[lag]
+            abs_revs = [s[0] for s in samples]
+            abs_steps = [s[1] for s in samples]
+            lag_days_list = [s[2] for s in samples]
+            count = len(samples)
+            by_lag.append(
+                ReleaseLagBucket(
+                    lag=lag,
+                    count=count,
+                    mean_abs_revision=sum(abs_revs) / count,
+                    max_abs_revision=max(abs_revs),
+                    mean_abs_step_revision=sum(abs_steps) / count,
+                    max_abs_step_revision=max(abs_steps),
+                    mean_lag_days=sum(lag_days_list) / count,
+                    max_lag_days=max(lag_days_list),
+                )
+            )
+
+        return ReleaseLagSummary(
+            series_id=series_id,
+            observation_count=len(obs_dates),
+            revised_observation_count=revised_obs_count,
+            revision_count=len(all_abs_revs),
+            mean_abs_revision=(
+                sum(all_abs_revs) / len(all_abs_revs) if all_abs_revs else 0.0
+            ),
+            max_abs_revision=max(all_abs_revs) if all_abs_revs else 0.0,
+            mean_abs_final_revision=(
+                sum(final_abs_revs) / len(final_abs_revs) if final_abs_revs else 0.0
+            ),
+            max_abs_final_revision=max(final_abs_revs) if final_abs_revs else 0.0,
+            mean_initial_release_lag_days=(
+                sum(initial_lag_days) / len(initial_lag_days)
+                if initial_lag_days
+                else 0.0
+            ),
+            by_lag=by_lag,
+        )
+
+    def release_lag_stats(
+        self,
+        series_id: str,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        as_of_ts: datetime | str | int | None = None,
+    ) -> ReleaseLagSummary:
+        """Compute release-lag and absolute-revision statistics for one series."""
+        obs_dates, vintages, values_by_key = self._collect_vintage_map(
+            series_id,
+            start_date=start_date,
+            end_date=end_date,
+            as_of_ts=as_of_ts,
+        )
+        return self._compute_release_lag_summary(
+            series_id,
+            obs_dates,
+            vintages,
+            values_by_key,
+        )
+
+    def build_revision_triangle(
+        self,
+        series_id: str,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        as_of_ts: datetime | str | int | None = None,
+        *,
+        carry_forward: bool = True,
+    ) -> RevisionTriangle:
+        """Build an obs_date x vintage_ts revision-triangle matrix and lag statistics."""
+        obs_dates, vintages, values_by_key = self._collect_vintage_map(
+            series_id,
+            start_date=start_date,
+            end_date=end_date,
+            as_of_ts=as_of_ts,
+        )
+
+        matrix: list[list[float | None]] = []
+        for obs_dt in obs_dates:
+            row: list[float | None] = []
+            current_val: float | None = None
+            for vt in vintages:
+                exact = values_by_key.get((obs_dt, vt))
+                if carry_forward:
+                    if exact is not None:
+                        current_val = exact
+                    row.append(current_val)
+                else:
+                    row.append(exact)
+            matrix.append(row)
+
+        lag_stats = self._compute_release_lag_summary(
+            series_id,
+            obs_dates,
+            vintages,
+            values_by_key,
+        )
+        return RevisionTriangle(
+            series_id=series_id,
+            obs_dates=obs_dates,
+            vintages=vintages,
+            matrix=matrix,
+            release_lag_stats=lag_stats,
+        )
+
+    def rolling_aggregate(
+        self,
+        series_id: str,
+        as_of_ts: datetime | str | int,
+        agg: str = "mean",
+        window: int | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        min_periods: int | None = None,
+    ) -> list[RollingPoint]:
+        """Compute windowed rolling or growth-rate aggregates on an AS OF series."""
+        if agg not in SUPPORTED_ROLLING_AGGREGATIONS:
+            raise ValueError(
+                f"Unsupported rolling aggregation {agg!r}; expected one of "
+                f"{sorted(SUPPORTED_ROLLING_AGGREGATIONS)}"
+            )
+
+        norm_start = parse_obs_date(start_date) if start_date is not None else None
+        norm_end = parse_obs_date(end_date) if end_date is not None else None
+
+        if agg in {"mean", "sum", "min", "max"}:
+            if window is None or isinstance(window, bool) or not isinstance(window, int) or window < 1:
+                raise ValueError(f"window must be an integer >= 1 for rolling {agg!r}")
+            eff_min = window if min_periods is None else min_periods
+            if (
+                isinstance(eff_min, bool)
+                or not isinstance(eff_min, int)
+                or eff_min < 1
+                or eff_min > window
+            ):
+                raise ValueError("min_periods must be an integer between 1 and window")
+        else:
+            if window is not None and (
+                isinstance(window, bool) or not isinstance(window, int) or window < 1
+            ):
+                raise ValueError("window must be an integer >= 1")
+            if min_periods is not None:
+                raise ValueError(
+                    "min_periods is only supported for window aggregations (mean, sum, min, max)"
+                )
+            eff_min = 1
+
+        if norm_start is not None and norm_end is not None and norm_start > norm_end:
+            return []
+
+        rows = self.query_as_of(
+            series_id,
+            as_of_ts,
+            start_date=None,
+            end_date=norm_end,
+        )
+        if not rows:
+            return []
+
+        points: list[RollingPoint] = []
+        if agg in {"mean", "sum", "min", "max"}:
+            assert window is not None
+            for idx, (obs_dt, raw_val, vt) in enumerate(rows):
+                win_vals = [r[1] for r in rows[max(0, idx - window + 1) : idx + 1]]
+                if len(win_vals) < eff_min:
+                    calc: float | None = None
+                elif agg == "sum":
+                    calc = sum(win_vals)
+                elif agg == "mean":
+                    calc = sum(win_vals) / len(win_vals)
+                elif agg == "min":
+                    calc = min(win_vals)
+                else:
+                    calc = max(win_vals)
+                points.append(
+                    RollingPoint(
+                        obs_date=obs_dt,
+                        raw_value=raw_val,
+                        value=calc,
+                        vintage_ts=vt,
+                    )
+                )
+        elif agg == "yoy_pct":
+            by_date = {obs_dt: raw_val for obs_dt, raw_val, _ in rows}
+            for idx, (obs_dt, raw_val, vt) in enumerate(rows):
+                if window is None:
+                    prev_val = by_date.get(_shift_years(obs_dt, -1))
+                elif idx >= window:
+                    prev_val = rows[idx - window][1]
+                else:
+                    prev_val = None
+
+                if prev_val is None or prev_val == 0.0:
+                    calc = None
+                else:
+                    candidate = ((raw_val / prev_val) - 1.0) * 100.0
+                    calc = candidate if math.isfinite(candidate) else None
+                points.append(
+                    RollingPoint(
+                        obs_date=obs_dt,
+                        raw_value=raw_val,
+                        value=calc,
+                        vintage_ts=vt,
+                    )
+                )
+        else:  # agg == "qoq_ann"
+            step = 1 if window is None else window
+            for idx, (obs_dt, raw_val, vt) in enumerate(rows):
+                if idx < step:
+                    calc = None
+                else:
+                    prev_val = rows[idx - step][1]
+                    if prev_val == 0.0:
+                        calc = None
+                    else:
+                        try:
+                            candidate = (((raw_val / prev_val) ** 4) - 1.0) * 100.0
+                            calc = candidate if math.isfinite(candidate) else None
+                        except OverflowError:
+                            calc = None
+                points.append(
+                    RollingPoint(
+                        obs_date=obs_dt,
+                        raw_value=raw_val,
+                        value=calc,
+                        vintage_ts=vt,
+                    )
+                )
+
+        if norm_start is not None:
+            return [pt for pt in points if pt.obs_date >= norm_start]
+        return points
