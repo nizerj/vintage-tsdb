@@ -3,10 +3,12 @@
     "description": "Synthetic macroeconomic vintage dataset for vintage-tsdb",
     "series": [
       "US_CPI_YOY",
+      "US_PAYROLLS",
+      "US_POLICY_RATE",
       "US_REAL_GDP_QOQ",
       "US_UNRATE"
     ],
-    "record_count": 230
+    "record_count": 364
   },
   "records": [
     {
@@ -166,6 +168,18 @@
       "value": 3.2
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2024-02-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2024-02-05T13:30:00+00:00",
+      "value": 256.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-01-01",
       "vintage_ts": "2024-02-05T13:30:00+00:00",
@@ -184,10 +198,28 @@
       "value": 3.45
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2024-03-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2024-03-05T13:30:00+00:00",
+      "value": 229.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-02-01",
       "vintage_ts": "2024-03-05T13:30:00+00:00",
       "value": 3.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2024-03-06T13:30:00+00:00",
+      "value": 248.3
     },
     {
       "series_id": "US_UNRATE",
@@ -214,10 +246,40 @@
       "value": 3.63
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2024-04-01T14:00:00+00:00",
+      "value": 5.31
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-03-01",
+      "vintage_ts": "2024-04-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2024-04-04T13:30:00+00:00",
+      "value": 244.7
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-02-01",
       "vintage_ts": "2024-04-04T13:30:00+00:00",
       "value": 3.95
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2024-04-05T13:30:00+00:00",
+      "value": 260.6
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-03-01",
+      "vintage_ts": "2024-04-05T13:30:00+00:00",
+      "value": 303.0
     },
     {
       "series_id": "US_UNRATE",
@@ -250,10 +312,34 @@
       "value": 1.6
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-04-01",
+      "vintage_ts": "2024-05-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2024-05-04T13:30:00+00:00",
+      "value": 249.8
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-02-01",
       "vintage_ts": "2024-05-04T13:30:00+00:00",
       "value": 4.05
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-03-01",
+      "vintage_ts": "2024-05-05T13:30:00+00:00",
+      "value": 329.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-04-01",
+      "vintage_ts": "2024-05-05T13:30:00+00:00",
+      "value": 175.0
     },
     {
       "series_id": "US_UNRATE",
@@ -286,6 +372,24 @@
       "value": 1.55
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2024-06-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-03-01",
+      "vintage_ts": "2024-06-04T13:30:00+00:00",
+      "value": 324.5
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-04-01",
+      "vintage_ts": "2024-06-04T13:30:00+00:00",
+      "value": 189.5
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-03-01",
       "vintage_ts": "2024-06-04T13:30:00+00:00",
@@ -296,6 +400,12 @@
       "obs_date": "2024-04-01",
       "vintage_ts": "2024-06-04T13:30:00+00:00",
       "value": 3.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2024-06-05T13:30:00+00:00",
+      "value": 218.0
     },
     {
       "series_id": "US_UNRATE",
@@ -322,10 +432,40 @@
       "value": 1.63
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2024-07-02T14:00:00+00:00",
+      "value": 5.35
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-06-01",
+      "vintage_ts": "2024-07-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-04-01",
+      "vintage_ts": "2024-07-04T13:30:00+00:00",
+      "value": 177.5
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-04-01",
       "vintage_ts": "2024-07-04T13:30:00+00:00",
       "value": 3.83
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2024-07-05T13:30:00+00:00",
+      "value": 208.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-06-01",
+      "vintage_ts": "2024-07-05T13:30:00+00:00",
+      "value": 179.0
     },
     {
       "series_id": "US_UNRATE",
@@ -358,6 +498,24 @@
       "value": 2.8
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-07-01",
+      "vintage_ts": "2024-08-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2024-08-04T13:30:00+00:00",
+      "value": 195.1
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-06-01",
+      "vintage_ts": "2024-08-04T13:30:00+00:00",
+      "value": 153.9
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-05-01",
       "vintage_ts": "2024-08-04T13:30:00+00:00",
@@ -368,6 +526,12 @@
       "obs_date": "2024-06-01",
       "vintage_ts": "2024-08-04T13:30:00+00:00",
       "value": 4.17
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-07-01",
+      "vintage_ts": "2024-08-05T13:30:00+00:00",
+      "value": 114.0
     },
     {
       "series_id": "US_UNRATE",
@@ -394,16 +558,40 @@
       "value": 2.51
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2024-09-02T14:00:00+00:00",
+      "value": 5.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-06-01",
+      "vintage_ts": "2024-09-03T13:30:00+00:00",
+      "value": 144.7
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-06-01",
       "vintage_ts": "2024-09-03T13:30:00+00:00",
       "value": 4.08
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-07-01",
+      "vintage_ts": "2024-09-04T13:30:00+00:00",
+      "value": 93.9
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-07-01",
       "vintage_ts": "2024-09-04T13:30:00+00:00",
       "value": 4.4
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2024-09-05T13:30:00+00:00",
+      "value": 142.0
     },
     {
       "series_id": "US_UNRATE",
@@ -454,10 +642,40 @@
       "value": 2.43
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2024-10-02T14:00:00+00:00",
+      "value": 5.31
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2024-10-02T14:00:00+00:00",
+      "value": 5.13
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-07-01",
+      "vintage_ts": "2024-10-04T13:30:00+00:00",
+      "value": 93.7
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-07-01",
       "vintage_ts": "2024-10-04T13:30:00+00:00",
       "value": 4.31
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2024-10-05T13:30:00+00:00",
+      "value": 143.7
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2024-10-05T13:30:00+00:00",
+      "value": 254.0
     },
     {
       "series_id": "US_UNRATE",
@@ -490,6 +708,24 @@
       "value": 3.1
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-10-01",
+      "vintage_ts": "2024-11-02T14:00:00+00:00",
+      "value": 4.83
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2024-11-04T13:30:00+00:00",
+      "value": 152.6
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2024-11-04T13:30:00+00:00",
+      "value": 276.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-08-01",
       "vintage_ts": "2024-11-04T13:30:00+00:00",
@@ -500,6 +736,12 @@
       "obs_date": "2024-09-01",
       "vintage_ts": "2024-11-04T13:30:00+00:00",
       "value": 4.02
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-10-01",
+      "vintage_ts": "2024-11-05T13:30:00+00:00",
+      "value": 36.0
     },
     {
       "series_id": "US_UNRATE",
@@ -526,10 +768,34 @@
       "value": 2.91
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2024-12-02T14:00:00+00:00",
+      "value": 4.64
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2024-12-04T13:30:00+00:00",
+      "value": 289.9
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-09-01",
       "vintage_ts": "2024-12-04T13:30:00+00:00",
       "value": 4.05
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-10-01",
+      "vintage_ts": "2024-12-05T13:30:00+00:00",
+      "value": 60.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2024-12-05T13:30:00+00:00",
+      "value": 227.0
     },
     {
       "series_id": "US_UNRATE",
@@ -562,6 +828,30 @@
       "value": 2.73
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2025-01-01T14:00:00+00:00",
+      "value": 4.66
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-12-01",
+      "vintage_ts": "2025-01-02T14:00:00+00:00",
+      "value": 4.48
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-10-01",
+      "vintage_ts": "2025-01-04T13:30:00+00:00",
+      "value": 72.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2025-01-04T13:30:00+00:00",
+      "value": 232.8
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-10-01",
       "vintage_ts": "2025-01-04T13:30:00+00:00",
@@ -572,6 +862,12 @@
       "obs_date": "2024-11-01",
       "vintage_ts": "2025-01-04T13:30:00+00:00",
       "value": 4.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-12-01",
+      "vintage_ts": "2025-01-05T13:30:00+00:00",
+      "value": 256.0
     },
     {
       "series_id": "US_UNRATE",
@@ -664,10 +960,40 @@
       "value": 2.9
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2025-01-15T14:00:00+00:00",
+      "value": 5.34
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2025-01-15T14:00:00+00:00",
+      "value": 5.32
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2025-01-15T14:00:00+00:00",
+      "value": 5.14
+    },
+    {
       "series_id": "US_REAL_GDP_QOQ",
       "obs_date": "2024-10-01",
       "vintage_ts": "2025-01-28T12:30:00+00:00",
       "value": 2.3
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2025-02-02T14:00:00+00:00",
+      "value": 4.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2025-02-03T13:30:00+00:00",
+      "value": 237.7
     },
     {
       "series_id": "US_UNRATE",
@@ -676,16 +1002,100 @@
       "value": 4.3
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-12-01",
+      "vintage_ts": "2025-02-04T13:30:00+00:00",
+      "value": 238.8
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-12-01",
       "vintage_ts": "2025-02-04T13:30:00+00:00",
       "value": 4.19
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2025-02-05T13:30:00+00:00",
+      "value": 143.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-01-01",
       "vintage_ts": "2025-02-05T13:30:00+00:00",
       "value": 4.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-01-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 238.6
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-02-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 237.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-03-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 318.5
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-04-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 173.4
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-05-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 187.7
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-06-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 129.6
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-07-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 68.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-08-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 118.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-09-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 250.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-10-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 32.7
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-11-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 203.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-12-01",
+      "vintage_ts": "2025-02-07T13:30:00+00:00",
+      "value": 207.9
     },
     {
       "series_id": "US_CPI_YOY",
@@ -778,16 +1188,40 @@
       "value": 2.44
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2025-03-02T14:00:00+00:00",
+      "value": 4.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2025-03-05T13:30:00+00:00",
+      "value": 151.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-02-01",
       "vintage_ts": "2025-03-05T13:30:00+00:00",
       "value": 4.1
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2024-12-01",
+      "vintage_ts": "2025-03-06T13:30:00+00:00",
+      "value": 234.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2024-12-01",
       "vintage_ts": "2025-03-06T13:30:00+00:00",
       "value": 4.24
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2025-03-07T13:30:00+00:00",
+      "value": 117.1
     },
     {
       "series_id": "US_UNRATE",
@@ -814,16 +1248,46 @@
       "value": 2.3
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2025-04-01T14:00:00+00:00",
+      "value": 4.31
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-03-01",
+      "vintage_ts": "2025-04-02T14:00:00+00:00",
+      "value": 4.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2025-04-04T13:30:00+00:00",
+      "value": 138.2
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-02-01",
       "vintage_ts": "2025-04-04T13:30:00+00:00",
       "value": 4.08
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-03-01",
+      "vintage_ts": "2025-04-05T13:30:00+00:00",
+      "value": 185.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-03-01",
       "vintage_ts": "2025-04-05T13:30:00+00:00",
       "value": 4.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2025-04-06T13:30:00+00:00",
+      "value": 105.0
     },
     {
       "series_id": "US_UNRATE",
@@ -850,10 +1314,34 @@
       "value": -0.3
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-04-01",
+      "vintage_ts": "2025-05-02T14:00:00+00:00",
+      "value": 4.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2025-05-04T13:30:00+00:00",
+      "value": 124.4
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-02-01",
       "vintage_ts": "2025-05-04T13:30:00+00:00",
       "value": 4.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-03-01",
+      "vintage_ts": "2025-05-05T13:30:00+00:00",
+      "value": 195.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-04-01",
+      "vintage_ts": "2025-05-05T13:30:00+00:00",
+      "value": 177.0
     },
     {
       "series_id": "US_UNRATE",
@@ -886,6 +1374,24 @@
       "value": -0.0
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2025-06-02T14:00:00+00:00",
+      "value": 4.33
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-03-01",
+      "vintage_ts": "2025-06-04T13:30:00+00:00",
+      "value": 186.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-04-01",
+      "vintage_ts": "2025-06-04T13:30:00+00:00",
+      "value": 202.5
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-03-01",
       "vintage_ts": "2025-06-04T13:30:00+00:00",
@@ -896,6 +1402,12 @@
       "obs_date": "2025-04-01",
       "vintage_ts": "2025-06-04T13:30:00+00:00",
       "value": 4.13
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2025-06-05T13:30:00+00:00",
+      "value": 139.0
     },
     {
       "series_id": "US_UNRATE",
@@ -922,10 +1434,40 @@
       "value": 0.0
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2025-07-02T14:00:00+00:00",
+      "value": 4.35
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-06-01",
+      "vintage_ts": "2025-07-02T14:00:00+00:00",
+      "value": 4.08
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-04-01",
+      "vintage_ts": "2025-07-04T13:30:00+00:00",
+      "value": 202.6
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-04-01",
       "vintage_ts": "2025-07-04T13:30:00+00:00",
       "value": 4.06
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2025-07-05T13:30:00+00:00",
+      "value": 157.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-06-01",
+      "vintage_ts": "2025-07-05T13:30:00+00:00",
+      "value": 147.0
     },
     {
       "series_id": "US_UNRATE",
@@ -958,6 +1500,24 @@
       "value": 3.0
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-07-01",
+      "vintage_ts": "2025-08-02T14:00:00+00:00",
+      "value": 4.08
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2025-08-04T13:30:00+00:00",
+      "value": 166.9
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-06-01",
+      "vintage_ts": "2025-08-04T13:30:00+00:00",
+      "value": 143.3
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-05-01",
       "vintage_ts": "2025-08-04T13:30:00+00:00",
@@ -968,6 +1528,12 @@
       "obs_date": "2025-06-01",
       "vintage_ts": "2025-08-04T13:30:00+00:00",
       "value": 4.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-07-01",
+      "vintage_ts": "2025-08-05T13:30:00+00:00",
+      "value": 118.0
     },
     {
       "series_id": "US_UNRATE",
@@ -994,16 +1560,40 @@
       "value": 3.11
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2025-09-02T14:00:00+00:00",
+      "value": 4.08
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-06-01",
+      "vintage_ts": "2025-09-03T13:30:00+00:00",
+      "value": 157.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-06-01",
       "vintage_ts": "2025-09-03T13:30:00+00:00",
       "value": 4.27
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-07-01",
+      "vintage_ts": "2025-09-04T13:30:00+00:00",
+      "value": 94.9
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-07-01",
       "vintage_ts": "2025-09-04T13:30:00+00:00",
       "value": 4.26
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2025-09-05T13:30:00+00:00",
+      "value": 134.0
     },
     {
       "series_id": "US_UNRATE",
@@ -1054,10 +1644,40 @@
       "value": 3.25
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2025-10-02T14:00:00+00:00",
+      "value": 4.06
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2025-10-02T14:00:00+00:00",
+      "value": 3.83
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-07-01",
+      "vintage_ts": "2025-10-04T13:30:00+00:00",
+      "value": 107.0
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-07-01",
       "vintage_ts": "2025-10-04T13:30:00+00:00",
       "value": 4.36
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2025-10-05T13:30:00+00:00",
+      "value": 110.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2025-10-05T13:30:00+00:00",
+      "value": 162.0
     },
     {
       "series_id": "US_UNRATE",
@@ -1090,6 +1710,24 @@
       "value": 2.7
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-10-01",
+      "vintage_ts": "2025-11-02T14:00:00+00:00",
+      "value": 3.83
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2025-11-04T13:30:00+00:00",
+      "value": 115.4
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2025-11-04T13:30:00+00:00",
+      "value": 158.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-08-01",
       "vintage_ts": "2025-11-04T13:30:00+00:00",
@@ -1100,6 +1738,12 @@
       "obs_date": "2025-09-01",
       "vintage_ts": "2025-11-04T13:30:00+00:00",
       "value": 4.3
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-10-01",
+      "vintage_ts": "2025-11-05T13:30:00+00:00",
+      "value": 128.0
     },
     {
       "series_id": "US_UNRATE",
@@ -1126,10 +1770,34 @@
       "value": 2.49
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2025-12-02T14:00:00+00:00",
+      "value": 3.83
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2025-12-04T13:30:00+00:00",
+      "value": 153.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-09-01",
       "vintage_ts": "2025-12-04T13:30:00+00:00",
       "value": 4.31
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-10-01",
+      "vintage_ts": "2025-12-05T13:30:00+00:00",
+      "value": 146.7
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2025-12-05T13:30:00+00:00",
+      "value": 155.0
     },
     {
       "series_id": "US_UNRATE",
@@ -1162,6 +1830,30 @@
       "value": 2.67
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2026-01-01T14:00:00+00:00",
+      "value": 3.85
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-12-01",
+      "vintage_ts": "2026-01-02T14:00:00+00:00",
+      "value": 3.58
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-10-01",
+      "vintage_ts": "2026-01-04T13:30:00+00:00",
+      "value": 134.5
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2026-01-04T13:30:00+00:00",
+      "value": 180.6
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-10-01",
       "vintage_ts": "2026-01-04T13:30:00+00:00",
@@ -1172,6 +1864,12 @@
       "obs_date": "2025-11-01",
       "vintage_ts": "2026-01-04T13:30:00+00:00",
       "value": 4.26
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-12-01",
+      "vintage_ts": "2026-01-05T13:30:00+00:00",
+      "value": 170.0
     },
     {
       "series_id": "US_UNRATE",
@@ -1264,10 +1962,34 @@
       "value": 2.6
     },
     {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2026-01-15T14:00:00+00:00",
+      "value": 4.32
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2026-01-15T14:00:00+00:00",
+      "value": 4.34
+    },
+    {
+      "series_id": "US_POLICY_RATE",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2026-01-15T14:00:00+00:00",
+      "value": 3.82
+    },
+    {
       "series_id": "US_REAL_GDP_QOQ",
       "obs_date": "2025-10-01",
       "vintage_ts": "2026-01-28T12:30:00+00:00",
       "value": 2.5
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2026-02-03T13:30:00+00:00",
+      "value": 166.9
     },
     {
       "series_id": "US_UNRATE",
@@ -1276,10 +1998,88 @@
       "value": 4.16
     },
     {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-12-01",
+      "vintage_ts": "2026-02-04T13:30:00+00:00",
+      "value": 181.1
+    },
+    {
       "series_id": "US_UNRATE",
       "obs_date": "2025-12-01",
       "vintage_ts": "2026-02-04T13:30:00+00:00",
       "value": 4.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-01-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 88.6
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-02-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 116.1
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-03-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 182.7
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-04-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 197.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-05-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 155.4
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-06-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 136.4
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-07-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 76.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-08-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 78.0
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-09-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 113.1
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-10-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 97.2
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-11-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 136.8
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-12-01",
+      "vintage_ts": "2026-02-07T13:30:00+00:00",
+      "value": 151.8
     },
     {
       "series_id": "US_CPI_YOY",
@@ -1364,6 +2164,12 @@
       "obs_date": "2025-10-01",
       "vintage_ts": "2026-02-27T12:30:00+00:00",
       "value": 2.22
+    },
+    {
+      "series_id": "US_PAYROLLS",
+      "obs_date": "2025-12-01",
+      "vintage_ts": "2026-03-06T13:30:00+00:00",
+      "value": 172.3
     },
     {
       "series_id": "US_UNRATE",

@@ -38,7 +38,7 @@ def _utc_release(day: date, hour: int = 12, minute: int = 30) -> datetime:
 
 
 def generate_macro_vintages() -> list[VintageRecord]:
-    """Generate deterministic multi-vintage records for US macro series."""
+    """Generate deterministic multi-vintage records for 5 US macro series."""
     records: list[VintageRecord] = []
 
     # 1. US_REAL_GDP_QOQ (annualized QoQ %, 2022-Q1 .. 2025-Q4)
@@ -190,6 +190,96 @@ def generate_macro_vintages() -> list[VintageRecord]:
                 annual,
             )
         )
+
+    # 4. US_PAYROLLS (monthly nonfarm payrolls change in thousands, 2024-01 .. 2025-12)
+    payrolls_base = [
+        256.0, 229.0, 303.0, 175.0, 218.0, 179.0, 114.0, 142.0, 254.0, 36.0, 227.0, 256.0,
+        143.0, 151.0, 185.0, 177.0, 139.0, 147.0, 118.0, 134.0, 162.0, 128.0, 155.0, 170.0,
+    ]
+    for idx, initial in enumerate(payrolls_base):
+        year = 2024 + idx // 12
+        month = (idx % 12) + 1
+        obs_date = date(year, month, 1)
+        m_end = _month_end(year, month)
+
+        rev1 = round(initial + 26.0 * math.sin(idx * 0.95 - 0.3), 1)
+        rev2 = round(rev1 + 14.0 * math.cos(idx * 0.7 + 0.5), 1)
+        qcew_bench = round(rev2 - 22.0 + 18.0 * math.sin(idx * 0.55), 1)
+
+        records.append(
+            VintageRecord(
+                "US_PAYROLLS",
+                obs_date,
+                _utc_release(m_end + timedelta(days=5), 13, 30),
+                initial,
+            )
+        )
+        records.append(
+            VintageRecord(
+                "US_PAYROLLS",
+                obs_date,
+                _utc_release(m_end + timedelta(days=35), 13, 30),
+                rev1,
+            )
+        )
+        records.append(
+            VintageRecord(
+                "US_PAYROLLS",
+                obs_date,
+                _utc_release(m_end + timedelta(days=65), 13, 30),
+                rev2,
+            )
+        )
+        bench_date = date(year + 1, 2, 7)
+        records.append(
+            VintageRecord(
+                "US_PAYROLLS",
+                obs_date,
+                _utc_release(bench_date, 13, 30),
+                qcew_bench,
+            )
+        )
+
+    # 5. US_POLICY_RATE (monthly effective policy rate %, 2024-01 .. 2025-12)
+    policy_rate_base = [
+        5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.13, 4.83, 4.64, 4.48,
+        4.33, 4.33, 4.33, 4.33, 4.33, 4.08, 4.08, 4.08, 3.83, 3.83, 3.83, 3.58,
+    ]
+    for idx, initial in enumerate(policy_rate_base):
+        year = 2024 + idx // 12
+        month = (idx % 12) + 1
+        obs_date = date(year, month, 1)
+        m_end = _month_end(year, month)
+
+        records.append(
+            VintageRecord(
+                "US_POLICY_RATE",
+                obs_date,
+                _utc_release(m_end + timedelta(days=2), 14, 0),
+                initial,
+            )
+        )
+        # Policy rates rarely revise; include sparse effective-rate reconciliation adjustments
+        if idx % 3 == 1:
+            reconciled = round(initial + (0.02 if idx % 2 == 0 else -0.02), 2)
+            records.append(
+                VintageRecord(
+                    "US_POLICY_RATE",
+                    obs_date,
+                    _utc_release(m_end + timedelta(days=32), 14, 0),
+                    reconciled,
+                )
+            )
+        if idx % 4 == 0:
+            annual_adj = round(initial + (0.01 if idx % 8 == 0 else -0.01), 2)
+            records.append(
+                VintageRecord(
+                    "US_POLICY_RATE",
+                    obs_date,
+                    _utc_release(date(year + 1, 1, 15), 14, 0),
+                    annual_adj,
+                )
+            )
 
     records.sort(key=lambda r: (r.vintage_ts, r.series_id, r.obs_date))
     return records

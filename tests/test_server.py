@@ -58,6 +58,12 @@ def test_html_ui_served_without_cdn(live_server: str) -> None:
     assert '<svg id="overlay-chart"' in html
     assert '<svg id="delta-chart"' in html
     assert "Revision Triangle" in html
+    assert 'id="vintage-scrubber"' in html
+    assert 'id="btn-play"' in html
+    assert 'id="triangle-table"' in html
+    assert 'id="tel-crc-badge"' in html
+    assert "Initial Release" in html
+    assert "Latest Revised" in html
     assert "cdn." not in html.lower()
     assert "https://" not in html
 
@@ -66,7 +72,13 @@ def test_api_series_as_of_revisions_and_aggregate(live_server: str) -> None:
     status, series_payload = _get_json(f"{live_server}/api/series")
     assert status == 200
     series_ids = {s["series_id"] for s in series_payload["series"]}
-    assert series_ids == {"US_CPI_YOY", "US_REAL_GDP_QOQ", "US_UNRATE"}
+    assert series_ids == {
+        "US_CPI_YOY",
+        "US_PAYROLLS",
+        "US_POLICY_RATE",
+        "US_REAL_GDP_QOQ",
+        "US_UNRATE",
+    }
 
     status, rev_payload = _get_json(
         f"{live_server}/api/revisions?series_id=US_REAL_GDP_QOQ&obs_date=2022-01-01"
@@ -89,6 +101,22 @@ def test_api_series_as_of_revisions_and_aggregate(live_server: str) -> None:
     )
     assert status == 200
     assert agg_payload["value"] == 12
+
+    status, tel_payload = _get_json(
+        f"{live_server}/api/telemetry?series_id=US_REAL_GDP_QOQ"
+    )
+    assert status == 200
+    assert tel_payload["series_id"] == "US_REAL_GDP_QOQ"
+    assert tel_payload["log_crc_status"] == "VERIFIED"
+    assert tel_payload["log_frames_verified"] > 0
+    assert tel_payload["block_telemetry"]["crc_verified"] is True
+    assert tel_payload["block_telemetry"]["crc32_hex"].startswith("0x")
+    assert tel_payload["block_telemetry"]["compression_ratio"] > 1.0
+    assert tel_payload["revision_stats"]["mean_abs_revision"] >= 0.0
+    assert (
+        tel_payload["revision_stats"]["max_abs_revision"]
+        >= tel_payload["revision_stats"]["mean_abs_revision"]
+    )
 
 
 def test_api_ingest_persists_and_updates_as_of(live_server: str) -> None:
@@ -123,6 +151,7 @@ def test_api_bad_requests_return_400(live_server: str) -> None:
         f"{live_server}/api/as_of?series_id=US_UNRATE&as_of_ts=2025-01-01T00:00:00Z&start_date=2025-05-01&end_date=2025-01-01",
         f"{live_server}/api/revisions?series_id=US_UNRATE&obs_date=invalid-date",
         f"{live_server}/api/aggregate?series_id=US_UNRATE&as_of_ts=2025-01-01T00:00:00Z&start_date=2024-01-01&end_date=2024-12-01&agg=stddev",
+        f"{live_server}/api/telemetry?series_id=US_UNRATE&start_date=2025-05-01&end_date=2025-01-01",
     ]
     for url in bad_urls:
         with pytest.raises(HTTPError) as exc_info:

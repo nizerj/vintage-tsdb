@@ -11,9 +11,17 @@ from pathlib import Path
 from typing import BinaryIO, Iterable
 
 from .codec import (
+    BLOCK_HEADER_SIZE,
+    BLOCK_HEADER_STRUCT,
+    BLOCK_MAGIC,
+    BLOCK_VERSION,
+    CRC32_STRUCT,
     HEADER_SIZE,
     CodecError,
+    VintageRecord,
+    decode_block_with_telemetry,
     decode_record_at,
+    encode_block_with_telemetry,
     encode_header,
     encode_record,
     parse_obs_date,
@@ -171,11 +179,66 @@ class RollingPoint:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class BlockCheckResult:
+    """CRC32 verification outcome for a single stored binary block."""
+
+    block_index: int
+    offset: int
+    size_bytes: int
+    record_count: int
+    series_ids: list[str]
+    crc32_hex: str | None
+    compression_ratio: float | None
+    status: str
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize block check result into JSON-compatible primitives."""
+        return {
+            "block_index": self.block_index,
+            "offset": self.offset,
+            "size_bytes": self.size_bytes,
+            "record_count": self.record_count,
+            "series_ids": self.series_ids,
+            "crc32_hex": self.crc32_hex,
+            "compression_ratio": self.compression_ratio,
+            "status": self.status,
+            "error": self.error,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class IntegrityReport:
+    """Aggregate CRC32 verification summary across all stored blocks."""
+
+    status: str
+    total_blocks: int
+    passed_blocks: int
+    failed_blocks: int
+    total_records: int
+    total_bytes: int
+    blocks: list[BlockCheckResult]
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize integrity report into JSON-compatible primitives."""
+        return {
+            "status": self.status,
+            "total_blocks": self.total_blocks,
+            "passed_blocks": self.passed_blocks,
+            "failed_blocks": self.failed_blocks,
+            "total_records": self.total_records,
+            "total_bytes": self.total_bytes,
+            "blocks": [b.to_dict() for b in self.blocks],
+        }
+
+
 class VintageTSDB:
     """Append-only bitemporal time-series database with AS OF revision queries."""
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
+        self.blocks_path = self.path.with_suffix(".vtsb")
         self._file: BinaryIO | None = None
         self._index: dict[str, list[IndexEntry]] = defaultdict(list)
 
@@ -261,6 +324,185 @@ class VintageTSDB:
             raise RuntimeError("Database is not open; call open() first")
         return self._file
 
+    def _append_blocks(self, records: list[VintageRecord]) -> None:
+        """Append one delta-encoded VTSBLK01 block per series to the companion block store."""
+        if not records:
+            return
+        by_series: dict[str, list[VintageRecord]] = defaultdict(list)
+        for rec in records:
+            by_series[rec.series_id].append(rec)
+
+        with self.blocks_path.open("ab") as bstream:
+            for sid in sorted(by_series):
+                block_bytes, _ = encode_block_with_telemetry(by_series[sid])
+                bstream.write(block_bytes)
+            bstream.flush()
+
+    def rebuild_blocks(self) -> int:
+        """Materialize one compressed VTSBLK01 block per indexed series into blocks_path."""
+        stream = self._require_open()
+        written = 0
+        with self.blocks_path.open("wb") as bstream:
+            for sid in sorted(self._index):
+                entries = self._index[sid]
+                if not entries:
+                    continue
+                recs: list[VintageRecord] = []
+                for entry in entries:
+                    rec, _ = decode_record_at(stream, entry.offset)
+                    recs.append(rec)
+                block_bytes, _ = encode_block_with_telemetry(recs)
+                bstream.write(block_bytes)
+                written += 1
+            bstream.flush()
+        return written
+
+    def verify_blocks(self) -> IntegrityReport:
+        """Run a CRC32 integrity check over all stored VTSBLK01 blocks."""
+        self._require_open()
+        if not self.blocks_path.exists():
+            if any(self._index.values()):
+                self.rebuild_blocks()
+            else:
+                return IntegrityReport(
+                    status="VERIFIED",
+                    total_blocks=0,
+                    passed_blocks=0,
+                    failed_blocks=0,
+                    total_records=0,
+                    total_bytes=0,
+                    blocks=[],
+                )
+
+        results: list[BlockCheckResult] = []
+        passed = 0
+        failed = 0
+        total_records = 0
+        total_bytes = 0
+        block_index = 0
+
+        with self.blocks_path.open("rb") as bstream:
+            while True:
+                offset = bstream.tell()
+                header = bstream.read(BLOCK_HEADER_SIZE)
+                if not header:
+                    break
+
+                if len(header) < BLOCK_HEADER_SIZE:
+                    failed += 1
+                    total_bytes += len(header)
+                    results.append(
+                        BlockCheckResult(
+                            block_index=block_index,
+                            offset=offset,
+                            size_bytes=len(header),
+                            record_count=0,
+                            series_ids=[],
+                            crc32_hex=None,
+                            compression_ratio=None,
+                            status="FAIL",
+                            error=f"Truncated block header at offset {offset}: got {len(header)} bytes",
+                        )
+                    )
+                    break
+
+                magic, version, record_count, _raw_bytes, payload_len = (
+                    BLOCK_HEADER_STRUCT.unpack(header)
+                )
+                if magic != BLOCK_MAGIC or version != BLOCK_VERSION:
+                    remaining = bstream.read()
+                    chunk_len = len(header) + len(remaining)
+                    failed += 1
+                    total_bytes += chunk_len
+                    results.append(
+                        BlockCheckResult(
+                            block_index=block_index,
+                            offset=offset,
+                            size_bytes=chunk_len,
+                            record_count=0,
+                            series_ids=[],
+                            crc32_hex=None,
+                            compression_ratio=None,
+                            status="FAIL",
+                            error=(
+                                f"Invalid block header at offset {offset}: "
+                                f"magic={magic!r}, version={version}"
+                            ),
+                        )
+                    )
+                    break
+
+                needed = payload_len + CRC32_STRUCT.size
+                rest = bstream.read(needed)
+                chunk = header + rest
+                total_bytes += len(chunk)
+
+                if len(rest) < needed:
+                    failed += 1
+                    results.append(
+                        BlockCheckResult(
+                            block_index=block_index,
+                            offset=offset,
+                            size_bytes=len(chunk),
+                            record_count=record_count,
+                            series_ids=[],
+                            crc32_hex=None,
+                            compression_ratio=None,
+                            status="FAIL",
+                            error=(
+                                f"Truncated block body at offset {offset}: "
+                                f"expected {needed} bytes, got {len(rest)}"
+                            ),
+                        )
+                    )
+                    break
+
+                try:
+                    recs, telemetry = decode_block_with_telemetry(chunk)
+                    passed += 1
+                    total_records += telemetry.record_count
+                    results.append(
+                        BlockCheckResult(
+                            block_index=block_index,
+                            offset=offset,
+                            size_bytes=len(chunk),
+                            record_count=telemetry.record_count,
+                            series_ids=sorted({r.series_id for r in recs}),
+                            crc32_hex=f"0x{telemetry.crc32:08X}",
+                            compression_ratio=telemetry.compression_ratio,
+                            status="PASS",
+                            error=None,
+                        )
+                    )
+                except CodecError as exc:
+                    failed += 1
+                    results.append(
+                        BlockCheckResult(
+                            block_index=block_index,
+                            offset=offset,
+                            size_bytes=len(chunk),
+                            record_count=record_count,
+                            series_ids=[],
+                            crc32_hex=None,
+                            compression_ratio=None,
+                            status="FAIL",
+                            error=str(exc),
+                        )
+                    )
+
+                block_index += 1
+
+        status = "VERIFIED" if failed == 0 else "CORRUPTED"
+        return IntegrityReport(
+            status=status,
+            total_blocks=len(results),
+            passed_blocks=passed,
+            failed_blocks=failed,
+            total_records=total_records,
+            total_bytes=total_bytes,
+            blocks=results,
+        )
+
     def append(
         self,
         series_id: str,
@@ -277,7 +519,7 @@ class VintageTSDB:
     ) -> list[IndexEntry]:
         """Atomically validate, encode, and append a batch of bitemporal records."""
         stream = self._require_open()
-        prepared: list[tuple[str, date, datetime, bytes]] = []
+        prepared: list[tuple[str, date, datetime, float, bytes]] = []
         for series_id, obs_date, vintage_ts, value in records:
             frame = encode_record(series_id, obs_date, vintage_ts, value)
             prepared.append(
@@ -285,6 +527,7 @@ class VintageTSDB:
                     series_id,
                     parse_obs_date(obs_date),
                     parse_vintage_ts(vintage_ts),
+                    float(value),
                     frame,
                 )
             )
@@ -294,7 +537,8 @@ class VintageTSDB:
 
         stream.seek(0, io.SEEK_END)
         entries: list[IndexEntry] = []
-        for series_id, norm_date, norm_ts, frame in prepared:
+        vrecords: list[VintageRecord] = []
+        for series_id, norm_date, norm_ts, float_val, frame in prepared:
             offset = stream.tell()
             stream.write(frame)
             entry = IndexEntry(
@@ -304,7 +548,9 @@ class VintageTSDB:
             )
             self._index[series_id].append(entry)
             entries.append(entry)
+            vrecords.append(VintageRecord(series_id, norm_date, norm_ts, float_val))
         stream.flush()
+        self._append_blocks(vrecords)
         return entries
 
     def query_as_of(

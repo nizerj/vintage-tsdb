@@ -123,10 +123,16 @@ def test_macro_fixtures_seed_and_series_metadata(tmp_path: Path) -> None:
     db_path = tmp_path / "macro.vts"
     with VintageTSDB(db_path) as db:
         inserted = seed_database(db, fixtures_path)
-        assert inserted == 230
+        assert inserted == 364
 
         summaries = {s.series_id: s for s in db.list_series()}
-        assert set(summaries) == {"US_CPI_YOY", "US_REAL_GDP_QOQ", "US_UNRATE"}
+        assert set(summaries) == {
+            "US_CPI_YOY",
+            "US_PAYROLLS",
+            "US_POLICY_RATE",
+            "US_REAL_GDP_QOQ",
+            "US_UNRATE",
+        }
 
         gdp = summaries["US_REAL_GDP_QOQ"]
         assert gdp.observation_count == 16
