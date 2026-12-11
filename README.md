@@ -51,19 +51,3 @@ Useful server options:
 ```bash
 PYTHONPATH=src python3 -m vintage_tsdb.server --host 127.0.0.1 --port 8082 --db vintage_tsdb.vts --fixtures fixtures/macro_vintages.json --no-browser
 ```
-
-## Roadmap Beyond Baseline
-
-The remaining multi-day engineering roadmap targets full production storage and query capabilities:
-
-1. **Compressed Columnar Segments**: Compact immutable log runs into columnar blocks using delta-of-delta timestamp encoding and Gorilla/XOR floating-point compression (`< 2 bytes/reading`).
-2. **WAL & `fsync` Crash Recovery**: Pre-allocated write-ahead log with `fsync` barriers and torn-tail truncation recovery verified across 500 `kill -9` crash-recovery runs.
-3. **High-Throughput Ingestion**: Buffered batch writer, zero-copy framing, and partitioned segment builders targeting `500k+ readings/sec` ingestion.
-4. **Windowed Resampling & SQL-Subset Planner**: Calendar resampling (`Q`, `M`, `W`, `D`), rollups, and a vectorized query planner supporting `AS OF` bitemporal joins.
-
-## Done When Benchmark
-
-- Exact value and vintage parity against `pandas` reference semantics across 500 randomized bitemporal revision queries.
-- Columnar segment storage achieving `< 2 bytes/reading` on macroeconomic and sensor workloads.
-- Sustained ingestion throughput exceeding `500,000 readings/sec`.
-- Zero data loss or unrecoverable index state across 500 `kill -9` crash-recovery runs.
